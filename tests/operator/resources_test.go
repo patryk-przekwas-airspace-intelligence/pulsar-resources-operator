@@ -1822,8 +1822,8 @@ var _ = Describe("Resources", func() {
 					stdout, _, err := utils.ExecInPod(k8sConfig, namespaceName, podName, containerName,
 						"./bin/pulsar-admin namespaces get-subscription-expiration-time "+storagePoliciesPulsarNSName)
 					g.Expect(err).Should(Succeed())
-					// Pulsar returns null once the expiration time is removed (infinite)
-					g.Expect(stdout).Should(ContainSubstring("null"))
+					// Pulsar uses 0 to disable subscription expiration.
+					g.Expect(stdout).Should(ContainSubstring("0"))
 				}, "30s", "200ms").Should(Succeed())
 			})
 

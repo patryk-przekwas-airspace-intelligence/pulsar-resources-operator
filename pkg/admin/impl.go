@@ -1441,8 +1441,8 @@ func (p *PulsarAdminClient) applyNamespacePolicies(completeNSName string, params
 	// Handle subscription expiration time
 	if params.SubscriptionExpirationTime != nil {
 		if params.SubscriptionExpirationTime.IsInfinite() {
-			// Remove explicit expiration to inherit broker defaults
-			if err := p.adminClient.Namespaces().RemoveSubscriptionExpirationTime(*naName); err != nil {
+			// Pulsar uses 0 minutes to explicitly disable subscription expiration.
+			if err := p.adminClient.Namespaces().SetSubscriptionExpirationTime(*naName, 0); err != nil {
 				return err
 			}
 		} else {

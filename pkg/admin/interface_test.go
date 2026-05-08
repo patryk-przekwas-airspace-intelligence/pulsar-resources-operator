@@ -16,12 +16,18 @@ package admin
 
 import (
 	"errors"
+	"io"
 	"net/http"
+	"net/http/httptest"
 	"reflect"
 	"testing"
 
 	"github.com/apache/pulsar-client-go/oauth2"
+	pulsaradmin "github.com/apache/pulsar-client-go/pulsaradmin/pkg/admin"
 	"github.com/apache/pulsar-client-go/pulsaradmin/pkg/admin/auth"
+	"github.com/apache/pulsar-client-go/pulsaradmin/pkg/admin/config"
+
+	rutils "github.com/streamnative/pulsar-resources-operator/pkg/utils"
 )
 
 type fakeAuthProvider struct {
@@ -89,5 +95,43 @@ func TestNewPulsarAdminOAuth2IssuerURL(t *testing.T) {
 	expectedScopes := []string{"scope-a", "scope-b"}
 	if !reflect.DeepEqual(gotFlow.AdditionalScopes, expectedScopes) {
 		t.Fatalf("additional scopes = %v, want %v", gotFlow.AdditionalScopes, expectedScopes)
+	}
+}
+
+func TestApplyNamespacePoliciesSubscriptionExpirationInfiniteSetsZero(t *testing.T) {
+	var gotMethod string
+	var gotBody string
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/admin/v2/namespaces/tenant/ns/subscriptionExpirationTime" {
+			gotMethod = r.Method
+			body, err := io.ReadAll(r.Body)
+			if err != nil {
+				t.Fatalf("read request body: %v", err)
+			}
+			gotBody = string(body)
+		}
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	defer server.Close()
+
+	adminClient, err := pulsaradmin.New(&config.Config{WebServiceURL: server.URL})
+	if err != nil {
+		t.Fatalf("new pulsar admin client: %v", err)
+	}
+
+	expiration := rutils.Duration("-1")
+	client := &PulsarAdminClient{adminClient: adminClient}
+	if err := client.applyNamespacePolicies("tenant/ns", &NamespaceParams{
+		SubscriptionExpirationTime: &expiration,
+	}); err != nil {
+		t.Fatalf("apply namespace policies: %v", err)
+	}
+
+	if gotMethod != http.MethodPost {
+		t.Fatalf("subscription expiration method = %q, want %q", gotMethod, http.MethodPost)
+	}
+	if gotBody != "0" {
+		t.Fatalf("subscription expiration body = %q, want %q", gotBody, "0")
 	}
 }

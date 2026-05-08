@@ -39,7 +39,7 @@ The `PulsarNamespace` resource defines a namespace in a Pulsar cluster. It allow
 | `persistencePolicies`         | Sets the persistence policies for this namespace. Controls how data is stored and replicated in BookKeeper. Contains ensemble, write quorum, ack quorum, and mark delete rate settings.                           | No       |
 | `compactionThreshold`         | Sets the compaction threshold for topics in this namespace. Topics will be compacted when they reach this size threshold (in bytes).                                                                              | No       |
 | `inactiveTopicPolicies`       | Sets the policies for handling inactive topics in this namespace. Controls automatic cleanup of unused topics. Contains delete mode, max inactive duration, and deletion flags.                                    | No       |
-| `subscriptionExpirationTime`  | Specifies the time after which inactive subscriptions will expire. Subscriptions that haven't consumed messages for this duration will be automatically deleted.                                                   | No       |
+| `subscriptionExpirationTime`  | Specifies the time after which inactive subscriptions will expire. Use `"-1"` to explicitly disable expiration for the namespace; omit the field to inherit broker settings.                                      | No       |
 | `properties`                  | A map of custom properties for this namespace. These are arbitrary key-value pairs that can be used for namespace metadata.                                                                                        | No       |
 | `isAllowAutoUpdateSchema`     | Specifies whether to allow automatic schema updates. When enabled, producers can automatically update schemas without manual approval.                                                                             | No       |
 | `validateProducerName`        | Specifies whether to validate producer names. When enabled, producer names must follow specific naming conventions.                                                                                                | No       |
@@ -316,6 +316,8 @@ Configure automatic cleanup of inactive subscriptions:
 ```yaml
 subscriptionExpirationTime: 24h  # Expire subscriptions inactive for 24 hours
 ```
+
+Use `subscriptionExpirationTime: "-1"` to explicitly disable inactive subscription expiration for the namespace. Leaving the field unset inherits the broker-level `subscriptionExpirationTimeMinutes` configuration.
 
 ## Security and Validation
 
